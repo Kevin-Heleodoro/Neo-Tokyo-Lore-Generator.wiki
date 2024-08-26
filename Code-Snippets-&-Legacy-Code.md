@@ -61,3 +61,18 @@ export async function getNFTsForOwner(address) {
 }
 ```
 
+### Attempt at reducing number of times initializing Alchemy 
+
+```javascript
+// First attempt at finding a way to reduce the number of times we have to
+// create a new Alchemy instance. This is not the way to do it.
+static async _alchemySetup() {
+    dotenv.config();
+    const config = {
+        apiKey: process.env.ALCHEMY_API_KEY,
+        network: Network.Mainnet,
+    };
+    const alchemy = new Alchemy(config);
+    return alchemy;
+}
+```
