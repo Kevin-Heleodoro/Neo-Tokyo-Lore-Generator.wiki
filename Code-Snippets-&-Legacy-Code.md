@@ -76,3 +76,69 @@ static async _alchemySetup() {
     return alchemy;
 }
 ```
+
+### Removing unused backend API calls
+
+```javascript
+// backend/controllers/nftController.js
+
+/**
+ * This function is used to get the NFTs for a given address. It will
+ * return an array of NFTs that are owned by the address.
+ * @param {*} req params should contain the address of the owner
+ * @param {*} res response will contain an array of NFTs owned by the address
+ */
+static async apiGetNFTsForOwner(req, res) {
+    const config = {
+        apiKey: process.env.ALCHEMY_API_KEY,
+        network: Network.Mainnet,
+    };
+    const alchemy = new Alchemy(config);
+    const address = req.params.address;
+    try {
+        // nfts["pageKeys"] will have a value if address has over 100 nfts,
+        // look up how to submit request for next page of nfts
+        const nfts = await alchemy.nft.getNftsForOwner(address);
+
+        const numNfts = nfts['totalCount'];
+        if (numNfts === 0) {
+            res.json({
+                message: `No NFTs found for owner ${address}`,
+                status: 204,
+            });
+            return;
+        }
+
+        const nftList = nfts['ownedNfts'];
+        // let i = 1;
+        // let junkNfts = 0;
+        const nftResults = [];
+        for (let nft of nftList) {
+            if (nft['name']) {
+                nftResults.push(nft);
+                // i++;
+                // } else {
+                //     junkNfts++;
+            }
+        }
+
+        res.json(nftResults);
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({
+            error: error,
+            message: `Failed to get NFTs for owner ${address}`,
+        });
+    }
+}
+```
+
+```javascript
+// backend/routes/router.js
+
+
+router
+    .route('/nfts/:address')
+    .get(validateAddress, NFTController.apiGetNFTsForOwner);
+```
+
